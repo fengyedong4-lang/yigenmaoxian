@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>一根毛线</title>
+<meta name="claude:search" content="不限时的闯关益智小游戏：从 1 号扣子出发，用一根毛线按顺序经过所有扣子，并且织满每一个格子。一关接一关，越来越难，排行榜按闯到第几关排名；另有 5 分钟限时赛。画面是钴蓝色针织底、白绵羊和彩色毛线。类似一笔画、Zip、数字连线、填满格子的网页游戏，支持鼠标、触屏和方向键。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://fengyedong4-lang.github.io/yigenmaoxian/">
+<meta name="theme-color" content="#2443b4">
+<meta name="format-detection" content="telephone=no">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--blue:#3557d6;--deep:#1a2a75;--paper:#fff8ec;--ink:#18225a;--red:#f2503b;--soft:#e9dfcc}
+html{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:var(--blue);color:#fff;color-scheme:light;overflow-x:clip;
+  font:16px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+h1{margin:0;line-height:0}h1 canvas{display:block;width:100%}
+h2,p,ol{margin:0}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;user-select:none;-webkit-user-select:none}
+#hud,#say,h1{user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid #ffc021;outline-offset:3px}html:not(.keys) #cv{outline:0}
+main{display:grid;justify-content:center;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:36px;max-width:1080px;margin:0 auto;padding:16px 24px 48px;align-items:start}
+
+#move{grid-column:1/-1;display:grid;place-items:center;text-align:center;text-decoration:none;white-space:normal;padding:10px 16px;background:var(--paper);color:#b52a17}#move:hover{background:#fff}
+#play{display:grid;justify-items:center;gap:10px}
+#play>*{width:min(100%,var(--w,520px))}
+#hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;line-height:1.1}
+#hud div{font-size:14px}#hud b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+#hud div:nth-child(2){text-align:center}#hud div:nth-child(3){text-align:right}
+#hud small{font-size:15px;font-weight:600;margin-left:3px}
+#time.low{color:#ffd23d}
+#stage{display:grid}#stage>*{grid-area:1/1}#cv{align-self:start}
+#cv{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;border-radius:16px}
+#say{min-height:26px;text-align:center;font-weight:600;text-wrap:balance}
+#tools{display:flex;gap:10px;justify-content:center}
+.b{min-height:48px;padding:0 18px;border-radius:12px;background:var(--deep);color:#fff;font-weight:700}
+.b{white-space:nowrap}.b:hover{background:#101c58}.b:disabled{opacity:.45;cursor:default}
+.b small{font-weight:500;opacity:.85}
+.go{background:var(--red);font-size:20px;min-height:56px;padding:0 40px;box-shadow:0 4px 0 #a92716}
+.go:hover{background:#ff6450}.go:active{transform:translateY(3px);box-shadow:0 1px 0 #a92716}
+.sq{padding:0;width:48px;display:grid;place-items:center;flex:none}.sq svg{width:22px;height:22px}
+
+/* 围巾：同一套针织纹理，手里这条和榜上那些都用它 */
+.scarf{display:flex;height:22px;filter:drop-shadow(0 2px 0 #0002)}
+.scarf i{display:block;height:100%;background:var(--c) var(--knit) 0 0/8px 7.340px}
+.scarf i:first-child{border-radius:3px 0 0 3px}
+.scarf::after{content:"";flex:none;width:9px;height:100%;background:repeating-linear-gradient(var(--c,#fff) 0 2px,transparent 2px 4px)}
+#mine{height:26px;overflow:hidden}
+
+#over{display:grid;place-items:center;background:#1a2a75b3;border-radius:16px;padding:12px}
+.card{width:min(100%,360px);background:var(--paper);color:var(--ink);border-radius:16px;padding:18px 20px 20px;text-align:center;display:grid;gap:10px;outline:2px dashed #d5c6a8;outline-offset:-8px}
+.card canvas{display:block;width:100%;border-radius:8px}
+.card p{text-wrap:balance}
+.card form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+input,textarea{width:100%;font-size:16px;background:#fff;color:var(--ink);border:2px solid var(--soft);border-radius:10px;padding:9px 12px;min-height:48px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card .go{min-height:50px;font-size:18px;padding:0 22px}.card .lite{padding:0 13px}
+.lite{background:var(--soft);color:var(--ink)}.lite:hover{background:#dccfb4}
+.card form .b,.card .row .b:not(.go):not(.lite){background:var(--ink)}
+
+#rank{background:var(--paper);color:var(--ink);border-radius:16px;padding:22px 22px 24px;outline:2px dashed #d5c6a8;outline-offset:-8px;display:grid;gap:14px}
+#rank header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#rank h2{font-size:26px;line-height:1.1;font-weight:800;margin-right:auto}
+.tabs{display:flex;background:var(--soft);border-radius:10px;padding:3px}
+.tabs button{min-height:44px;padding:0 14px;border-radius:8px;background:none;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+#list{list-style:none;padding:0;display:grid;gap:12px;max-height:430px;overflow-y:auto}
+#list li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;align-items:baseline}
+#list b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+#list .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .s{font-weight:700;font-variant-numeric:tabular-nums}
+#list .scarf{grid-column:2/4;height:18px}
+#list .me .n::after{content:"（我）";font-weight:500}
+#list .me b,#list .me .s{color:#c9301c}
+#none{padding:20px 0;text-align:center}
+#note,#wx,#carry p{font-size:14px}#wx{text-align:center}
+#carry summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#carry summary::before{content:'＋';margin-right:6px}#carry[open] summary::before{content:'－'}#carry form{margin-top:12px}#carry label{font-weight:700}#carry .b{background:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}.two code{display:grid;place-items:center;font:700 17px/1.2 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:10px;min-height:48px;user-select:all;-webkit-user-select:all}.pair{display:flex;flex-wrap:wrap;gap:8px}.pair .b{flex:1 0 auto}
+#codes{display:grid;gap:8px}#codes label{font-weight:700}
+#codes textarea{min-height:76px;resize:vertical;font-size:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:24px;padding:12px 16px 40px}#rank{width:100%;max-width:520px;margin:auto}#list{max-height:none}}
+@media(orientation:landscape) and (max-height:500px) and (min-width:560px){
+  h1{display:none}main{grid-template-columns:minmax(0,1fr);max-width:760px;padding:10px 16px 32px}
+  #play{grid-template-columns:var(--w,300px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:22px;justify-items:stretch}
+  #play>*{width:auto}#stage{grid-column:1;grid-row:1/5}#hud,#say,#tools,#mine{grid-column:2}
+  #say{text-align:left}#tools{flex-wrap:wrap;justify-content:flex-start}
+  .card{padding:12px 16px 14px;gap:7px}.card canvas{max-width:150px!important}.card .go{min-height:44px}.card .b{min-height:44px}#rank{max-width:none}
+}
+@media(max-width:560px){#play #say,#play #tools{width:100%}}
+@media(max-width:560px) and (max-height:720px){.playing h1{display:none}}
+@media(max-width:420px){.card{padding:14px 14px 16px;gap:8px}.card canvas{max-width:190px!important}.card .go{padding:0 18px}.card .lite{padding:0 10px}#tools{gap:8px}.b{padding:0 12px}.go{padding:0 32px}#hud b{font-size:30px}}
+</style>
+</head>
+<body>
+<h1 aria-label="一根毛线"><canvas id="banner" aria-hidden="true"></canvas></h1>
+<main>
+  <a id="move" class="b" hidden>游戏搬到固定网址了，点这里过去，进度会一起带走</a>
+  <section id="play">
+    <div id="hud">
+      <div><span id="ha">第几关</span><b id="time">1</b></div>
+      <div><span id="hb">提示还剩</span><b id="lv">3</b></div>
+      <div>围巾长度<b><span id="len">0</span><small>厘米</small></b></div>
+    </div>
+    <div id="stage">
+      <canvas id="cv" tabindex="0" aria-label="织毛线棋盘。用方向键走线，退格键撤销。"></canvas>
+      <div id="over" hidden>
+        <div class="card" role="dialog" aria-label="这一局的成绩">
+          <canvas id="big" aria-hidden="true"></canvas>
+          <p id="res"></p>
+          <form id="nf"><input id="nick" maxlength="10" autocomplete="nickname" placeholder="起个昵称" aria-label="昵称" enterkeyhint="done"><button class="b">上榜</button></form>
+          <div class="row"><button class="b go" id="again">再织一条</button><button class="b lite" id="copy" hidden>复制战绩</button><button class="b lite" id="ren" hidden>改昵称</button></div>
+        </div>
+      </div>
+    </div>
+    <p id="say" role="status">从 1 号扣子出发，按顺序连到最后一颗，每个格子都要织到。缝线和蛀洞过不去，不限时。</p>
+    <div id="tools">
+      <button class="b go" id="go">开始闯关</button>
+      <button class="b" id="undo" hidden>撤销</button>
+      <button class="b" id="redo" hidden>重织这块</button>
+      <button class="b" id="hint" hidden>提示 <small id="hs"></small></button>
+      <button class="b sq" id="mute" aria-label="声音开关"><svg viewBox="0 0 22 22" fill="currentColor"><path d="M2 8h4l5-5v16l-5-5H2z"/><path id="wave" d="M14 7q4 4 0 8M16.500 4.500q6.500 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <p id="wx" hidden>微信里也能玩。想更顺手，点右上角“…”，选“在浏览器打开”。</p>
+    <div id="mine" class="scarf" aria-hidden="true"></div>
+  </section>
+
+  <section id="rank" aria-label="围巾榜">
+    <header><h2 id="bt">闯关榜</h2><div class="tabs" id="tabs"><button id="t0" aria-pressed="true">今天</button><button id="t1" aria-pressed="false">总榜</button></div></header>
+    <ol id="list"></ol>
+    <p id="none">正在取榜单…</p>
+    <p id="note"></p>
+    <div class="pair"><button class="b lite" id="ren2" hidden>改昵称</button><button class="b lite" id="share2" hidden>复制战绩</button><button class="b lite" id="swap">玩 5 分钟限时赛</button></div>
+    <claude-share hidden><button class="b">分享给朋友</button></claude-share>
+    <button class="b" id="invite" hidden>复制邀请链接</button>
+    <details id="carry" hidden><summary>换手机、换浏览器接着玩</summary>
+      <div id="mycode" hidden><p>你的续玩码，像密码一样收好，别发到群里：</p><div class="two"><code id="code"></code><button class="b" id="copycode">复制</button></div></div>
+      <form id="cf"><label for="codein">已经有续玩码了？</label><div class="two"><input id="codein" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="输入续玩码"><button class="b">接着玩</button></div></form>
+      <p id="cmsg" role="status"></p>
+    </details>
+    <div id="codes" hidden>
+      <label for="paste">收进朋友的战绩</label>
+      <textarea id="paste" placeholder="把群里带“战绩码”的消息贴到这里，一次贴多条也行"></textarea>
+      <button class="b" id="take">收进榜单</button>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+/* ==== 出题（tests.mjs 会单独取这一段来测） ==== */
+const RUN = 300, SPEC = [[4,4,0],[4,5,0],[5,5,0],[5,5,2],[5,6,0],[6,6,0],[6,6,3],[6,7,0],[6,7,4],[7,7,0],[7,7,5]];
+const near = (i, w, h) => { const r = i / w | 0, c = i % w, a = []; if (r) a.push(i - w); if (c < w - 1) a.push(i + 1); if (r < h - 1) a.push(i + w); if (c) a.push(i - 1); return a; };
+let rnd = Math.random; // 闯关时换成固定种子，保证每个人第 N 关是同一道题
+const seeded = n => () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const pick = a => a[rnd() * a.length | 0];
+
+// 随机的一笔画路线：先蛇形铺满，再反复“咬尾巴”打乱
+function route(w, h) {
+  let p = []; for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) p.push(r * w + (r % 2 ? w - 1 - c : c));
+  for (let k = 0; k < w * h * 12; k++) {
+    if (rnd() < .5) p.reverse();
+    const e = p[p.length - 1], j = p.indexOf(pick(near(e, w, h)));
+    if (j < p.length - 2) p = p.slice(0, j + 1).concat(p.slice(j + 1).reverse());
+  }
+  return p;
+}
+const edge = (a, b) => a < b ? a + ',' + b : b + ',' + a;
+// 找一条和 sol 不同的解。null 表示答案唯一，false 表示太复杂没查完
+function other(w, h, sol, nums, walls, budget = 12000) {
+  const n = sol.length, ok = new Int8Array(w * h), no = {}, nb = {}, W = new Set(walls); sol.forEach(i => ok[i] = 1); nums.forEach((i, k) => no[i] = k + 1);
+  sol.forEach(i => nb[i] = near(i, w, h).filter(j => ok[j] && !W.has(edge(i, j))));
+  const end = nums[nums.length - 1], path = [sol[0]]; ok[sol[0]] = 0; let left = budget, found = null;
+  const alive = head => { // 剩下的格子必须连成一片，中途不能有死胡同
+    const rest = n - path.length; if (!rest) return true;
+    const st = nb[head].filter(j => ok[j]).slice(0, 1), seen = new Set(st);
+    while (st.length) for (const j of nb[st.pop()]) if (ok[j] && !seen.has(j)) { seen.add(j); st.push(j); }
+    if (seen.size !== rest) return false;
+    for (const i of seen) if (i !== end) { let d = 0; for (const j of nb[i]) if (ok[j] || j === head) d++; if (d < 2) return false; }
+    return true;
+  };
+  (function go(head, next) {
+    if (left-- < 0) { found = false; return; }
+    if (path.length === n) { if (path.some((v, i) => v !== sol[i])) found = path.slice(); return; }
+    for (const j of nb[head]) {
+      if (!ok[j] || (no[j] && no[j] !== next) || (j === end && path.length < n - 1)) continue;
+      ok[j] = 0; path.push(j); if (alive(j)) go(j, no[j] ? next + 1 : next); path.pop(); ok[j] = 1;
+      if (found !== null) return;
+    }
+  })(sol[0], 2);
+  other.used = budget - left; return found;
+}
+function tryLevel(w, h, cut, per = 9, more = 4, budget) { // per 几格放一颗扣子，more 最多补几颗
+  const full = route(w, h), a = rnd() * (cut + 1) | 0, sol = full.slice(a, full.length - (cut - a)), n = sol.length, at = new Set([0, n - 1]), walls = [];
+  const base = Math.round(n / per); for (let i = 1; i <= base; i++) at.add(Math.round(n * i / (base + 1) + rnd() * 2 - 1)); // 先放少量扣子
+  const list = () => [...at].sort((x, y) => x - y), nums = () => list().map(i => sol[i]), used = new Set(sol.slice(1).map((v, i) => edge(sol[i], v)));
+  for (let t = 0; t < 40; t++) {
+    const p = other(w, h, sol, nums(), walls, budget); if (p === null) return { w, h, sol, nums: nums(), walls };
+    if (p === false) { const l = list(); let g = 1; for (let i = 1; i < l.length; i++) if (l[i] - l[i - 1] > l[g] - l[g - 1]) g = i; at.add((l[g] + l[g - 1]) >> 1); continue; }
+    // 另一条路多走的边里挑一条缝上；如果有格子的先后段落不同，也可以改放扣子
+    const seg = (path) => { const m = {}; let k = 0; const ns = new Set(nums()); path.forEach(i => { if (ns.has(i)) k++; m[i] = k; }); return m; }, s1 = seg(sol), s2 = seg(p), diff = sol.map((v, i) => i).filter(i => !at.has(i) && s1[sol[i]] !== s2[sol[i]]);
+    if (diff.length && at.size < base + more && rnd() < .5) at.add(pick(diff));
+    else walls.push(pick(p.slice(1).map((v, i) => edge(p[i], v)).filter(e => !used.has(e))));
+  }
+  return null;
+}
+function makeLevel(k) {
+  const [w, h, cut] = SPEC[Math.min(k, SPEC.length - 1)]; let L = null; while (!L) L = tryLevel(w, h, cut);
+  return unpick(L);
+}
+function unpick(L) { for (const e of [...L.walls]) { const rest = L.walls.filter(x => x !== e); if (other(L.w, L.h, L.sol, L.nums, rest) === null) L.walls = rest; } return L; } // 多余的缝线拆掉
+// 闯关的前 100 关：每行是 宽高 起点 走法 扣子在第几步 缝线，按求解难度从易到难排好，答案都唯一
+const LV = `
+44 0 DRRDLLDRRRUUULL 0.8.15 9-13.5-9
+45 13 DLUUUURRRDDDDLUUULD 0.9.19 17-18.2-6
+45 12 DRRRUUUULDDDLULUURD 0.6.13.19 5-6
+55 22 LURURDDRUUUULDLULLDRDLD 0.11.23 17-18.7-12.11-12
+55 17 RRDLLLUUURRDRUULLLLDDD 0.8.15.22 13-18
+55 20 RRRRULLULURRDRUULLLLDDDR 0.13.24 18-23.16-21.5-6.13-18
+56 25 RURRULLLURULURRDDRUURDDDDDL 0.9.18.27 7-8.17-22.5-10.8-9
+56 6 LDDDDRRRRUUULURULLDDLDDRURD 0.6.14.22.27 16-17.22-23.12-13
+56 12 RULLLURRRRDDDDDLLLLUUURDDRU 0.9.19.27 6-11.13-14.21-26
+56 18 LDDRRUUULURULLDDLUULDDDDDRU 0.10.18.27 1-2.9-14
+66 8 RDRRDDDLLLLLUURDRRRULLULLUURRRRRDL 0.12.23.34 15-21.26-32.21-27.12-18
+66 14 LLUURDRURDRURDDDDDLUUULDLLDRRDLL 0.11.23.32 3-4.20-26.7-13.27-28.14-20
+66 32 RRRUUULLLLURRRRULLLLLDDDDDRUURRRDL 0.9.18.34 3-9.6-7.22-23
+66 25 RRDLLLUUUUURDDRUURRRDDDDDLUUUULDDL 0.22.25.34 8-9.16-17.7-8.3-9.27-28.25-31
+66 34 RUUULDDLUUULLDRDDDLLURULUUURRRRRDL 0.13.23.34 26-27.11-17.18-24.21-22
+66 27 RUURDDDLLLULDLUUUUURDDDRUUURRRDLLDD 0.10.17.28.35 7-8.13-14.1-2.19-25.11-17.21-22
+66 28 LURRUUULDDLUULLLDRRDDLULDDDRURDR 0.9.17.25.32 18-19.19-25.2-8.9-10.14-15
+67 35 DLUUULLLDRRDDLULDLUUUUUURDDRUURRRDLLDR 0.10.20.38 14-20.26-32.20-26.14-15.7-8
+67 0 RDDLDDDDRRRURDRUUUULDDLUUURRULLLDDDLDDRU 0.20.31.40 27-33.28-34.10-16.3-9.32-38.22-23
+67 12 DRDLDDRURDRRRUUULDDLUUUURDRUULLLLLDRRDDD 0.10.20.40 37-38.3-9.33-39.17-23.21-22.25-26
+67 15 RULLURRRDDDLLLLDRRRRDDLULDLULDLUUUUUUR 0.9.20.38 22-28.10-11.24-25.28-34.25-31
+67 7 DDRURRRDDDDLUUULDLLDRRDLLLUUUUUURRDRU 0.10.18.29.37 32-38.24-25.19-25.12-13.16-22.8-14
+67 15 DLULDLUUURDRURDRDDDDLULLLDDRURDRRRUUUUUUL 0.9.16.21.26.33.41 7-13.6-7.32-33.26-32.18-24.14-15
+67 18 DDDRUURRRDLLDRRRUUULURUULDLULDDRDLLULURU 0.13.28.40 27-33.1-2.9-15.10-16.15-16.37-38
+67 24 UUUURDDDDDLDRRUUUUUURRRDDDDDDLLURULURUULD 0.21.32.41 19-20.7-8.38-39.34-35.4-10.26-27
+67 27 RRDDLULDLLLUUUURULURRRDLDRRUURDDDLLLDDLUU 0.9.34.41 31-37.16-17.13-14.9-10.24-25.39-40.22-28
+77 36 DLUURRULLUUURRRDLLDRRDRURDDLLDLDRRURDRUUUUUULL 0.10.18.28.37.46 33-40.10-17.30-31.24-31.38-45.21-28.7-8
+77 26 DDLDRRUUUUUULLDLULLLDDDDDDRRRULLURULUURDRRDD 0.16.30.44 28-29.1-8.45-46.3-4
+77 38 DRRRULLURRUUUULDLULDDLLURULLDDDDDDRRULUURRRRUL 0.8.15.24.32.40.46 33-40.7-8.9-10.12-19.18-25.36-43.35-36
+77 44 RRRRUUUUUULDDLDRDDLULDLULDDLUUUURDRRUURULLLLDRRD 0.16.24.33.47.48 8-15.39-46.11-18.38-45.17-18.2-9.11-12
+77 38 UUUUURRRDLLDRRDLLDRRDDLULDLLULDLUURULUUURRDLDRD 0.9.16.19.47 33-40.19-26.12-19.7-8.5-12.2-3.24-25
+77 22 LDRDLDRRRRULLUURDRRDDRUUUUUULLDRDDLULUULDDLLUUR 0.10.15.20.28.38.47 26-33.9-10.10-11.29-30
+77 37 ULURRDRUULLLURRULLLDDDDDDRRRURDRRULURULUULUR 0.9.18.44 3-4.9-16.23-30.30-31.1-8.39-40.32-39.34-41
+77 10 RDDDLLLLURRRULLLUURDRURRRRDLDRDLDRDDLULDLLLLURRR 0.12.20.25.48 5-12.17-18.14-21.27-34.11-12.23-30.37-44.1-2
+77 5 RDDDDDDLUULDDLUUURRUULDLLLURRULLLDDDDRURDDDLLUR 0.9.15.29.47 2-9.14-15.17-24.15-22.28-35.25-32.33-34
+77 15 DDDRRULUURDRUURRULLLDLULLDDDDDDRRRRURDRUUUULDDL 0.9.19.30.47 13-20.2-3.22-23.46-47.25-26.28-29.14-15
+77 44 RRRRUUULLURRUULDLULDDLDRDRRDLLLULUUURULLDDDD 0.8.13.18.22.27.36.44 20-27.12-19.9-10
+77 41 UULDLDRDLLLURULULDDDLUUUUUURRRRRRDDLULLLLDRRDRU 0.7.14.16.25.47 33-40.16-23.2-9.7-8.43-44.20-27.17-18
+77 33 DLLUURULLDLUURULLDDDDDDRUURDDRRRRUUULURUULLLDRR 0.8.17.25.38.47 11-18.18-19.10-17.23-30.28-29.9-10.36-37
+77 18 LLLDRDLDDLUUUUUURDRRRRDDLLDDLDRRUURDDRUUUUUULLLL 0.9.20.29.34.40.48 16-23.46-47.22-29
+78 50 LURULURRULLURRULLURRRRDLDRDLDDLDDRRRRULURUUUUULDDDDLDDL 0.12.22.34.45.55 21-28.9-10.8-15.43-44.46-47.23-24.1-8.18-19
+78 43 URUUULURRRDLDDDDDRRRULLURRULLURRULURULLLLLLDDDRDLDDDRRU 0.11.23.34.45.55 41-48.9-16.18-25.38-39.26-33.21-28
+78 51 UULDDLUUURRRUURDDDLDRRUUUUULLLLDRDLLUUURRRRRRDDDDDDDL 0.13.18.27.40.53 21-28.15-22.24-25.7-8.37-38.43-44.39-46
+78 33 LDDRURDDLLLLLLURRRUUURUURDDRUUULLLDDLDDDLLURULUUURRDL 0.14.26.53 22-23.2-3.47-54.5-12.25-26
+78 24 RULURRDRUULLLLDDDLUUULDDDDDDDRUUURDDDRURUURURDDLDR 0.3.13.38.50 50-51.20-27.22-29.36-37.41-48.8-9
+78 50 RRRRRUUUUUUULLLDRRDDDDDLLLLURRRUUULLULDDRRDLLLUUUUR 0.7.15.22.37.45.51 23-30.38-45.16-23
+78 43 LDRRUULLUUURULURRDDDLDRRDDDRRRUULDLUURRUUUULLLDDRURDDL 0.9.28.38.46.54 5-12.35-42.47-54.15-16.33-40.28-29
+78 22 URRUULDLULDDDDRDLDDRURDRRRRUUULURUUULLDRDLDDLULDDRDRUR 0.10.19.45.54 16-23.46-53.8-15.25-26.12-13.29-30.5-12.1-2
+78 24 DDRURULUUURRDLDRDDDLDRDLLULDLUUULDDDLUUUURRULLUURDRURDD 0.4.9.14.24.55 14-21.26-27.8-15.38-45.37-38.23-30.43-44
+78 54 RULLUULURRDDRUUUUULDDLUULLLLDRRRDLDLULDDRRDRDDLULDLUUR 0.11.23.32.54 8-15.22-29.41-48.32-33.33-34.28-35.17-18.11-12
+78 31 DRUULLDDLDRDRURDRRULURULURUUULDDLLURULLLLDRRDLLDRDLDD 0.13.27.53 8-15.32-33.21-28.9-10.29-30.42-43.38-45.4-5.30-31
+78 23 DRUUUURRRDLLDDDRUURDDDLDRDLLUULLLDRRDLLLUUURULUUURR 0.2.19.40.51 46-47.44-51.35-36.18-19.12-19.52-53.22-23
+78 24 LLDRRRURDRUULLLLLURRRRRULLLLLLDDDDDDDRRRULLURRRDDRUURD 0.4.9.13.18.23.28.37.45.54 52-53.21-22.35-36.43-50.33-40.32-33
+78 41 ULDLDRRDLLLLLLURRRULULDLUURUURRRDLLDRDRURRULURULLLLLLD 0.12.22.33.44.54 15-16.35-42.45-52.26-33.45-46.10-17
+78 54 RULLLDLLLUUUURRRDLLDDRURRRRULLURRULLULDLLLUURDRURRRD 0.15.21.32.43.52 33-40.41-48.1-2.23-30.26-33.4-11
+78 39 RDLLULULDLDDRURDRRRRUUULURULURULLDDDDLUUUULLLDDRURDDLL 0.13.42.54 14-21.47-48.50-51.18-19.36-37.27-34.2-9.10-11.24-25
+78 23 LURULLURRRDDDRUUURRDLDRDLDRDLDRDLLLLLLURRURDRUULLLDLUUU 0.11.39.45.55 36-37.3-4.17-18.46-47.14-15.8-15.36-43.44-45.13-20
+78 33 URDDDDLLLLULDLUUUUURDRUULLURRRRDRURDDLLDDDDLULLURRUUU 0.12.21.33.44.53 11-18.8-15.30-37.1-8.23-30.33-34
+88 55 DLUULULDLDRRDLLLLLUUURDDRUURURULULDDLLURULURRRRRRRDLDRDLLUU 0.10.20.30.40.50.59 41-42.21-22.9-10.3-11.15-23.40-41.61-62
+88 13 RDLLULDDDLDRDDLULDLUURULUUUURDDDRUUURRRRRDDDLLLDRRRDLDLULDDRRR 0.6.13.26.31.50.62 42-50.35-36.20-28.1-2.35-43.54-62.37-45.41-42.22-23
+88 11 LLDDRURRRRDLLLDDDRRULURRDRUUUUULDLULLLLLDDDDDRURDDLLDRRR 0.11.17.24.33.39.56 25-33.43-44.11-19.26-34.40-48
+88 12 DDRDDRDLLLLLURRRULLLLDDDRRRRRRRUUULURULLURRULLLLLLLDDDRURDRUULL 0.5.8.11.16.32.37.42.54.58.63 14-22.5-13.29-30.48-49.9-17.45-53
+88 17 RULLURRRDDRRRDLDRDDLULDLLLUURDRURULLLLDDDDRRRRRRRUUUUUULLLU 0.6.12.24.36.47.59 9-17.28-29.43-51.25-33.54-62.22-23.30-38
+88 18 LDRDLDDRRRRULUUUUURDDRUURDDDLLDRRDLDRDLLLLLLLUUUUUUURDRURDDDDDL 0.4.8.12.24.28.41.49.56.63 9-17.5-6.24-25.22-30.30-38.12-13.53-54
+88 26 DDDRRULUURDRRRDDDLUULDDLLLLLURULURULURULURRDDRRURDDRRULURULLLL 0.4.12.16.20.24.32.39.54.62 44-45.21-22.8-16.20-21.20-28.40-48.25-26
+88 32 DDDRRRUULDLUUULURULURRRRRRRDDDDDDDLLLURRUULDLULLUUURDDRRRUULL 0.6.18.25.31.38.50.61 49-57.44-52.30-38.18-19.50-51
+88 9 DRDLDRRUURRDLDRDLLLLDDLUUUUUUURRRRRRRDDDDDDDLLLLLURRRRUUUUUL 0.5.11.16.30.35.41.51.60 57-58.35-36.26-34.26-27
+88 40 UUUUURRDLDRDDRRULURRDRUULLLURRRRDDDDLLDDRURDDLLLUULDDLUULUU 0.16.30.45.59 39-47.45-46.18-19.30-38.12-20.51-52.52-53.2-3.8-9
+88 20 RDDLULLULLDRDLDDDRRRRULLLURURDRRRDLDRRUUULURUUULLLLLLLDRRRRRRD 0.9.13.22.26.32.39.44.56.62 29-30.42-43.54-55.60-61.28-29
+88 14 LDDDDLDRRRDLLLLLURULUURDRUULLULDDDDDDLUUUUUUURRRDRURRRDDLDRD 0.22.31.38.46.54.60 18-26.35-43.11-19.45-53.23-31.49-50.43-44
+88 50 LLDRRRURDRUULLUUUULLDRDDDLLURULUUURRRRDDRRULURRDDDLLLDRRRDLDDRU 0.4.9.19.28.36.41.46.55.63 14-15.42-43.10-18.33-34.6-14.29-37.59-60
+88 51 URRULURUUURRDLDRDLDRDLDRDLLULDLLLLURULURULURULURRRRDDLULD 0.14.29.57 17-18.15-23.2-10
+88 54 RDLLLLLURRRULLURRRDRUUUUULLLLDRRDLLLLURULLDDDRDLDDDRUURUURRRRUU 0.6.13.19.32.44.51.57.63 27-35.8-9.51-59.5-13.36-44.2-3.24-32
+88 30 DRUULURULLLLDDLLURULLDDDRRRRUURDDDDRRDDLULDLUUULLDRDDLLLUUURDDR 0.6.13.19.32.39.51.63 24-32.40-41.16-17.45-53.20-21.30-31.41-42
+88 43 LURRUURULLDDLULURULLDDDRDLDRDLDRRURDRUURRDLDRRUUULLURRULUR 0.6.12.24.35.41.58 36-44.8-9.30-38.13-14.54-55.52-53
+88 61 LLLLLURULURULUUURDDRDDRRRDLLLDRRRRDRUULURULLUURDRUULLLLLDRRDDLU 0.12.18.25.31.45.52.57.63 45-46.22-30.19-20.20-21.41-42.21-22
+88 56 RRRRRURDRUUUUUUULLLLLDDDLUUULDDDDRDLDRRUURDDRUURDRUUUULDDLLURUL 0.7.15.40.48.56.63 37-38.42-43.12-13.21-22.43-44.18-19.41-42.16-17
+88 62 RUUULURUUULDDLDLLURURULLDLULLDDDDDDRURDRURDRRULULLLLURULU 0.12.23.34.47.57 26-34.51-52.9-10.26-27.34-42.17-25.5-6.45-53
+88 13 RDLDDDDRRDLLLLLULDLUURRRDRUUUULDDLUUULDDDLUUUURRRRRRRDDDLDDR 0.15.46.60 35-43.33-41.35-36.51-59.1-9.25-26.42-50.46-54.13-21
+88 41 LURULUUURRRRRRRDDDLUULLLDDRURDDRRDDDLLLURRULLULDDDLLLURRUUUULU 0.7.15.19.23.27.39.47.54.62 54-62.24-32.28-29.45-53
+88 57 ULURRDDRRRRRULLLLUULLLUUUURRDLDDRURDRUULURRRRDDDDDLLLURUUU 0.10.30.40.50.58 53-61.17-18.10-18.1-9.37-45.57-58
+88 41 RULLDDDRURDRURDRURDRUULLLLURRRRULLULDLLLLURULURRDDRUURDRURDDRU 0.19.27.32.54.62 18-26.34-35.13-21.23-31.17-18.13-14.44-52.61-62.41-49.40-41
+88 27 RRDDLULDLUULDDDRDLLUUUUUUURRRRRRRDDDDDDDLLLLURRRUUUUULLLLLDRRRR 0.6.13.19.31.37.44.51.57.63 17-25.16-17.58-59.54-62.45-53.43-44
+88 17 DRRRUURDDRDLDRDLDRRUUUUULURULLLLDDLUULLDDDDRDLDRRUURRDLDRDLL 0.5.11.17.24.30.49.54.60 44-52.38-46.10-11.13-14.33-34.51-59.45-53.4-12
+88 36 LLLDDLUUURRUULDLUURRRRRDDLULDDRRDRUUUURDDDDDDDLLURULLDDLUUL 0.10.19.34.40.59 16-24.60-61.17-25.54-55.21-29.4-12.17-18
+88 25 LURRDRURRURDDDLULDLDRDLLLURULLDDDRRRRRRRULLURRUUUUULLLDLL 0.11.15.22.29.44.57 53-61.42-50.43-51.42-43.36-37
+88 35 RDLLUULDDLUUUUURDDRUURRRRRDLDRDDDDDLLLLLLLURRRRRRULURULUULDDLUU 0.6.9.12.16.20.24.28.36.40.44.49.56.59.63 19-20.18-26.5-13.29-37.36-37
+88 8 DDDDDDRRRRRRRUUUULDDDLULDLULDLUUUUURRRURDRURDDLLLLLDDRRR 0.28.42.56 45-46.36-44.13-21.51-59.49-57.23-31
+88 34 DLDRRUUURRULLLURRRRDDDDLULDDRDLLLLLUUURULURULURRRRRRRDDD 0.7.14.21.43.49.56 34-35.29-37.29-30.12-20.40-41
+88 52 LURURDRUULUUURRDLDRDDDDDLULDLLLLLUUUUURDRURULLLURRRRDDDLDLLDRD 0.7.11.15.19.23.27.31.38.46.47.54.62 26-34.50-51.19-20.32-33.4-5.13-14
+88 9 DRDLLUUURRRRDRURRDLDRDLDRDDDLUULUUULDDDDRDLLLLLURULURRDDRUUUUUL 0.6.9.13.31.51.57.63 24-32.12-20.29-30.41-42.33-41.36-37.53-54.54-55.26-27
+88 52 DRRRULLULLDDLLLUURDRUURRRRDRUULLLLLULDDLUUUURDRURDDRRRULLURRRD 0.5.11.15.20.26.48.53.57.62 38-39.16-17.9-17.32-40
+88 9 DRURRULLLLDDDRDLDRDLDRRUURRDLDRRUUULLLURURDRRDDDDRUUUUULLUURRDL 0.7.15.23.32.39.47.55.63 54-55.58-59.15-23.16-17.3-11.52-53.49-50.11-19
+88 28 RRDLLLULUULDDDRDDDLLURULUUUUURRRRRRRDLLLLDRRRRDDDLLLDRRRDLLLLUU 0.11.22.31.54.63 38-46.14-22.21-29.46-54.45-53.12-20.40-48.38-39
+88 46 DDRUUULURULURULLDDDDLLLLURRRUUULDDLLURULLDDDDDRRRRRDDLULDLULDL 0.8.15.23.32.39.47.56.62 43-51.32-33.15-23.18-26.10-18.46-47.57-58.10-11.20-21.13-14
+88 25 DDLUUUUURRRRRRRDDDDDDDLLLLLLLURRUUURDRRDLLDRRRUUULLURRULLLDLULD 0.2.11.16.22.27.33.43.54.63 49-57.45-53.54-62.36-44.18-26.22-30.17-18
+88 36 UURDDRURDDDDLLLLLLLUUUUURRULLURRRRRRRDDLULLLDDDDRRRDLLLLLURUUL 0.18.27.35.40.45.53.62 1-9.37-45.40-41.54-55.38-39.28-29
+88 11 RRRRULLLLLLLDRRDLLDDDDDRRRULLUUURRURRDLDRDDRUUUURDDDDDLLLUULULD 0.13.25.38.51.63 2-10.50-58.4-12.5-13.54-62.30-31.37-38.42-43.9-17.21-22
+88 1 RRRRRRDLDRDLDRDLDRDLLLLLLLURRRURULLDLLURULURURDDRRULURRDDDDD 0.8.16.30.37.45.60 41-49.28-29.36-37.10-11.37-38
+88 17 RDRUUULDLULDDDRDLDRDLDRRRRRRRULLUURDRUUUUULDLULDDRRDLLDLLDDRURD 0.9.32.37.46.63 27-35.51-52.41-42.14-22.54-62.30-38.50-58.9-17.36-44.20-28.21-29`.trim().split('\n');
+function fixedLevel(k) { // 第 k+1 关，每个人都一样；100 关以后用固定种子现出
+  if (k < LV.length) { const [wh, a, dr, ns, ws] = LV[k].split(' '), w = +wh[0], sol = [+a]; for (const c of dr) sol.push(sol[sol.length - 1] + { U: -w, D: w, L: -1, R: 1 }[c]); return { w, h: +wh[1], sol, nums: ns.split('.').map(i => sol[i]), walls: ws ? ws.split('.').map(e => e.replace('-', ',')) : [] }; }
+  rnd = seeded(k * 7919 + 2027); let best = null, top = -1;
+  for (let i = 0; i < 3; i++) { let L = null; while (!L) L = tryLevel(8, 8, rnd() * 8 | 0, 13, 2); unpick(L); other(8, 8, L.sol, L.nums, L.walls); if (other.used > top) { top = other.used; best = L; } }
+  rnd = Math.random; return best;
+}
+const gain = (n, sec, clean) => ({ base: n, fast: Math.max(0, Math.round(n * (1 - sec / n))), clean: clean ? 5 : 0 });
+/* ==== 战绩：一局的成绩怎么并进榜单 ==== */
+const dayOf = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const sane = r => r && /^[a-z0-9]{8,20}$/.test(r.id) && typeof r.n === 'string' && r.n.trim() && Number.isFinite(r.t) && (r.q !== undefined ? Number.isInteger(r.q) && r.q > 0 && r.q <= 999 : Number.isInteger(r.s) && Number.isInteger(r.l) && r.l > 0 && r.l <= 60 && r.s > 0 && r.s <= r.l * 105);
+function merge(row, r) { // row: n 昵称 s 限时最佳 l 块数 t 时间 d 日期 ds 当天最佳 q 闯过几关 qt 到达时间
+  const d = dayOf(r.t), o = row ? { ...row } : { n: '', s: 0, l: 0, t: 0, d: '', ds: 0 };
+  if (!row || r.t >= row.t) o.n = r.n.trim().slice(0, 10);
+  if (r.q !== undefined) { if (r.q > (o.q || 0)) { o.q = r.q; o.qt = r.t; } o.t = Math.max(o.t, r.t); return o; }
+  if (r.s > o.s) { o.s = r.s; o.l = r.l; }
+  if (d > o.d) { o.d = d; o.ds = r.s; } else if (d === o.d) o.ds = Math.max(o.ds, r.s);
+  o.t = Math.max(o.t, r.t); return o;
+}
+const sum = s => { let h = 2166136261; for (const c of 'yarn' + s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
+const pack = r => { const s = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(r.q ? [r.id, r.n, 0, 0, r.t, r.q] : [r.id, r.n, r.s, r.l, r.t])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return 'YM1.' + s + '.' + sum(s); };
+function unpack(text) {
+  const out = [];
+  for (const [, s, k] of text.matchAll(/YM1\.([\w-]+)\.([0-9a-z]+)/g)) try {
+    if (sum(s) !== k) continue;
+    const [id, n, sc, l, t, q] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), r = q === undefined ? { id, n, s: sc, l, t } : { id, n, q, t };
+    if (sane(r) && t < Date.now() + 864e5) out.push(r);
+  } catch {}
+  return out;
+}
+/* ==== 出题结束 ==== */
+
+const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('yarn.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('yarn.' + k, JSON.stringify(v)); } catch {} } };
+const YARN = ['#f2503b', '#f5a800', '#ec6fa0', '#2a9fd6', '#7d5fd3', '#1fa58a'], PAPER = '#fff8ec', INK = '#18225a', BLUE = '#3557d6';
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+
+/* ---- 针织：一针就是一个 V ---- */
+const sprites = new Map();
+function sprite(col, w, h) {
+  const k = col + w + '|' + h; if (sprites.has(k)) return sprites.get(k);
+  if (sprites.size > 80) sprites.clear();
+  const c = document.createElement('canvas'), W = Math.ceil(w), H = Math.ceil(h * 1.4); c.width = W; c.height = H; const g = c.getContext('2d');
+  for (const s of [-1, 1]) {
+    g.fillStyle = col; g.beginPath(); g.ellipse(w / 2 + s * w * .235, h * .68, w * .2, h * .66, s * .5, 0, TAU); g.fill();
+    g.strokeStyle = mix(col, '#ffffff', .28); g.lineWidth = w * .07; g.beginPath(); g.moveTo(w / 2 + s * w * .37, h * .3); g.lineTo(w / 2 + s * w * .17, h * .95); g.stroke();
+  }
+  sprites.set(k, c); return c;
+}
+function knit(g, x, y, cols, rows, w, h, colour) {
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const k = colour(c, r); if (k) g.drawImage(sprite(k, w, h), x + c * w, y + r * h - h * .18); }
+}
+const ART = {
+  sheep: ['....####.....', '..########oo.', '.#########ooo', '.#########o#o', '.#########ooo', '..########oo.', '...######....', '...o...o.....', '...o...o.....'],
+  snow: ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '#########', '...###...', '..#.#.#..', '.#..#..#.', '....#....'],
+  heart: ['.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'],
+  tree: ['....#....', '...###...', '..#####..', '...###...', '..#####..', '.#######.', '..#####..', '.#######.', '#########', '...ooo...', '...ooo...'],
+  fish: ['...####....#', '.#######..##', '##o########.', '###########.', '.#######..##', '...####....#']
+};
+const DIG = ['### #.# #.# #.# ###', '.#. ##. .#. .#. ###', '### ..# ### #.. ###', '### ..# ### ..# ###', '#.# #.# ### ..# ..#', '### #.. ### ..# ###', '### #.. ### #.# ###', '### ..# ..# .#. .#.', '### #.# ### #.# ###', '### #.# ### ..# ###'].map(s => s.split(' '));
+const word = n => [0, 1, 2, 3, 4].map(r => [...String(n)].map(d => DIG[d][r]).join('.'));
+ART.year = word(2027);
+const TITLE = [
+  '.........................##..............................#####........#.....###..#....',
+  '.........................##...##########.....#################.......###....###.###...',
+  '.........................##...##########.....################........##.....###..##...',
+  '.........................##...###.....##............###.............###.....###..####.',
+  '......................#######.##......##............###............###.##############.',
+  '......................#######.##########............##########.....##..##########.....',
+  '........................####..##########.....#################.....######....##.......',
+  '........................###...##......##......#############........#####.....########.',
+  '........................###...##......##............###..............###.############.',
+  '.##################.....####..##########............###..............##...##########..',
+  '.##################....######.##########...........############.....###......###..##..',
+  '.##################....#############...#....####################...####......###.####.',
+  '......................#####.#.##..##..###....###########.....#.....######....#######..',
+  '.......................#.##...##..#######...........###......##....###.......######...',
+  '.......................#.##...##...####.............###......##..............#####....',
+  '.........................##...##...####.............###.....###.........#..######..###',
+  '.........................##...##...######...........###.....###....##############..##.',
+  '.........................##...##.###.####...........###########....##########..######.',
+  '.........................##...######...#.............#########.....#.....##.....####..',
+  '.........................##...###......................####......................###..'
+];
+
+let knitURL = '';
+function dress() { // 页面底纹和围巾纹理
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 24; c.height = 22;
+  for (const y of [-22, 0]) { g.drawImage(sprite('#ffffff', 24, 22), 0, y - 4); }
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff40'; g.fillRect(0, 0, 24, 22); knitURL = `url(${c.toDataURL()})`;
+  document.documentElement.style.setProperty('--knit', knitURL);
+  const b = document.createElement('canvas'), q = b.getContext('2d'); b.width = 28; b.height = 22; q.fillStyle = mix(BLUE, '#000040', .13); q.fillRect(0, 0, 28, 22);
+  for (const y of [-22, 0, 22]) q.drawImage(sprite(BLUE, 28, 22), 0, y - 4);
+  document.body.style.background = `${BLUE} url(${b.toDataURL()}) 0 0/14px 11px`;
+}
+function banner() {
+  const cv = $('banner'), W = cv.clientWidth, d = Math.min(devicePixelRatio || 1, 2), tw = TITLE[0].length, w = Math.max(3.6, Math.min(innerHeight < 900 ? 5.4 : 7, W / (tw + 6))), h = w * .8, rows = TITLE.length + 10;
+  const cols = Math.ceil(W / w) + 1, off = Math.round((cols - tw) / 2), g = cv.getContext('2d'); cv.width = W * d; cv.height = rows * h * d; cv.style.height = rows * h + 'px';
+  const map = {}, put = (a, x, y, pal) => a.forEach((s, r) => [...s].forEach((ch, c) => { if (pal[ch]) map[(x + c) + ',' + (y + r)] = pal[ch]; }));
+  put(TITLE, off, 5, { '#': PAPER });
+  const side = [ART.sheep, ART.snow, ART.sheep, ART.heart, ART.sheep, ART.tree], pal = i => side[i % 6] === ART.sheep ? { '#': PAPER, o: '#101c58' } : { '#': i % 6 === 3 ? '#ff7a5e' : '#8fb0ff', o: '#101c58' };
+  for (const s of [-1, 1]) for (let i = 0, x = off + (s > 0 ? tw + 5 : -5); x > -20 && x < cols + 20; i++) { const a = side[i % 6], aw = a[0].length; if (s < 0) x -= aw; put(s < 0 ? a.map(l => [...l].reverse().join('')) : a, x, 5 + Math.round((TITLE.length - a.length) / 2), pal(i)); x += s > 0 ? aw + 5 : -5; }
+  g.fillStyle = '#16246b'; g.fillRect(0, 0, cv.width, cv.height);
+  const trim = (c, r) => { const k = Math.min(r, rows - 1 - r), m = (c - off + 6000) % 6; return k === 0 ? '#f2503b' : k === 1 ? (m % 2 ? PAPER : '#f2503b') : k === 2 ? (m % 6 < 3 ? PAPER : '#2443b4') : ''; };
+  knit(g, 0, 0, cols, rows, w * d, h * d, (c, r) => map[c + ',' + r] || trim(c, r) || '#2443b4');
+}
+function bigScore(n) {
+  const cv = $('big'), a = word(n), up = 2, w0 = a[0].length * up + 6, rows = 5 * up + 4, w = 12, h = 9.6; cv.width = w0 * w; cv.height = rows * h;
+  const g = cv.getContext('2d'); g.fillStyle = '#a92716'; g.fillRect(0, 0, cv.width, cv.height);
+  knit(g, 0, 0, w0, rows, w, h, (c, r) => a[Math.floor((r - 2) / up)]?.[Math.floor((c - 3) / up)] === '#' && r > 1 && c > 2 ? PAPER : '#f2503b');
+  cv.style.maxWidth = Math.min(300, w0 * 11) + 'px'; cv.style.margin = 'auto';
+}
+
+/* ---- 声音 ---- */
+let ac, muted = store.get('muted', false); const NOTE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047];
+function tone(f, dur = .16, vol = .1, type = 'triangle', delay = 0) {
+  if (muted || !ac) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + delay; o.type = type; o.frequency.value = f;
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+const buzz = ms => { if (!muted) try { navigator.vibrate?.(ms); } catch {} };
+const wake = () => { try { ac ??= new (window.AudioContext || webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch {} };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) wake(); });
+
+/* ---- 对局状态：全是普通数据，页面更新时能原样接上 ---- */
+// phase: demo 演示  play 正在织  done 刚织好一块  over 时间到
+let way = store.get('way', 'lv') === 'run' ? 'run' : 'lv', book = store.get('book', null); // way 当前玩法：lv 闯关 run 限时赛；book 闯关进度：k 已过几关 s 总长 h 提示 d 领提示的日期 p 织到一半的路线
+if (!book || !Number.isInteger(book.k) || book.k < 0) book = { k: 0, s: 0, h: 3, d: '', p: null };
+let G = { mode: way, phase: 'demo', L: makeLevel(2), path: [], hist: [], k: 0, left: RUN, on: false, spent: 0, clean: true, score: 0, bits: [], art: 'sheep', at: 0 }, next = null;
+let last = null, shake = 0, hop = 0, sheepX = 0, down = null, blocked = -1, bad = -1, demoAt = 0;
+G.path = [G.L.sol[0]];
+const colour = () => YARN[G.k % YARN.length], total = () => G.L.sol.length, head = () => G.path[G.path.length - 1];
+const say = (t = '') => { if ($('say').textContent !== t) $('say').textContent = t; };
+const wanted = () => { let n = 0; for (const i of G.L.nums) if (G.path.includes(i)) n++; else break; return n + 1; };
+
+const put = (id, t) => { if ($(id).textContent !== String(t)) $(id).textContent = t; };
+const saveBook = () => store.set('book', book);
+function hud() {
+  const lv = G.mode === 'lv', s = Math.ceil(G.left), run = !G.demo && (G.phase === 'play' || G.phase === 'done'), play = G.phase === 'play';
+  if (lv && book.d !== dayOf(Date.now())) { book.d = dayOf(Date.now()); book.h = Math.max(3, book.h | 0); saveBook(); } // 每天补满 3 个提示
+  put('ha', lv ? '第几关' : '剩余时间'); put('hb', lv ? '提示还剩' : '第几块'); put('time', lv ? (run ? G.k : book.k) + 1 : (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0')); put('lv', lv ? book.h : run || G.phase === 'over' ? G.k + 1 : 1); put('len', G.score);
+  $('time').classList.toggle('low', !lv && s <= 20 && G.phase !== 'demo'); $('go').hidden = run || G.phase === 'over'; put('go', !lv ? '开始限时赛' : book.k ? `继续第 ${book.k + 1} 关` : '开始闯关'); for (const i of ['undo', 'redo', 'hint']) $(i).hidden = !run;
+  $('undo').disabled = !G.hist.length || !play; $('redo').disabled = G.path.length < 2 || !play; $('hint').disabled = !play || (lv ? book.h < 1 : G.left <= 10); put('hs', !lv ? '扣 10 秒' : book.h ? `剩 ${book.h} 个` : '明天再送');
+  $('wx').hidden = !/MicroMessenger/i.test(navigator.userAgent) || run || G.phase === 'over'; $('swap').hidden = !lv && run; put('swap', lv ? '玩 5 分钟限时赛' : '回到闯关'); $('ren2').hidden = !lv || !name; $('share2').hidden = !lv || !name || !book.k || online();
+  if (lv && play) { book.p = G.path.slice(); saveBook(); }
+}
+function scarf() { // 手里的围巾：每块按长度占宽，超过一屏就整体缩窄
+  const el = $('mine'), full = Math.max(260, G.bits.reduce((a, b) => a + b[1], 0)); el.replaceChildren(...G.bits.map(([c, n]) => { const i = document.createElement('i'); i.style.cssText = `--c:${c};width:${n / full * 96}%`; return i; }));
+  el.style.setProperty('--c', G.bits.length ? G.bits[G.bits.length - 1][0] : 'transparent');
+}
+// 下一块在后台线程里提前出好，免得手机上卡一下
+let maker = null; try { const src = document.currentScript.textContent.split('/* ==== 出题')[1].split('/* ==== 战绩')[0]; maker = new Worker(URL.createObjectURL(new Blob([`/*${src}; onmessage = e => postMessage({ ...e.data, L: e.data.m === 'lv' ? fixedLevel(e.data.k) : makeLevel(e.data.k) });`], { type: 'text/javascript' }))); maker.onmessage = e => next = e.data; maker.onerror = () => maker = null; } catch { maker = null; }
+const make = (k, m) => m === 'lv' ? fixedLevel(k) : makeLevel(k);
+function ahead(k) { const m = G.mode; if (m === 'lv' && k < LV.length) return; if (maker) maker.postMessage({ k, m }); else setTimeout(() => { if (G.phase === 'play' && G.mode === m && !(next?.k === k && next.m === m)) next = { k, m, L: make(k, m) }; }, 250); }
+const usable = (L, p) => Array.isArray(p) && p[0] === L.sol[0] && p.length < L.sol.length && new Set(p).size === p.length && p.every((v, i) => L.sol.includes(v) && (!i || near(p[i - 1], L.w, L.h).includes(v) && !L.walls.includes(edge(p[i - 1], v))));
+function load(k) {
+  G.k = k; G.L = next && next.k === k && next.m === G.mode ? next.L : make(k, G.mode); next = null; G.path = G.mode === 'lv' && k === book.k && usable(G.L, book.p) ? book.p.slice() : [G.L.sol[0]];
+  G.hist = []; G.spent = 0; G.clean = true; G.phase = 'play'; blocked = bad = -1; hud(); ahead(k + 1);
+}
+function open(o) { wake(); Object.assign(G, { mode: way, left: RUN, on: false, score: 0, bits: [], demo: 0, ask: 0, ...o }); /* 演示刚织完时点开始，也要彻底退出演示 */ $('over').hidden = true; if (!document.documentElement.classList.contains('playing')) { document.documentElement.classList.add('playing'); size(); } }
+function begin() { open(); load(0); scarf(); say('按住 1 号扣子往外拖。动第一步才开始计时。'); $('cv').focus({ preventScroll: true }); }
+const cellsOf = i => i < LV.length ? LV[i].split(' ')[2].length + 1 : 60;
+function climbTo(k) { let n = 0; for (let i = 0; i < k; i++) n += cellsOf(i); book = { ...book, k, s: n, p: null }; saveBook(); } // 进度直接接到第 k 关之后
+const knitted = () => { const a = []; for (let i = Math.max(0, book.k - 40); i < book.k; i++) a.push([YARN[i % YARN.length], cellsOf(i)]); return a; };
+function climb() { open({ score: book.s, bits: knitted() }); load(book.k); scarf(); say(book.k ? '不限时，慢慢想。' : '按住 1 号扣子往外拖。不限时，慢慢想。'); $('cv').focus({ preventScroll: true }); }
+function home() { const lv = way === 'lv'; $('over').hidden = true; Object.assign(G, { mode: way, phase: 'demo', demo: 0, ask: 0, left: RUN, on: false, hist: [], k: 0, L: makeLevel(2), score: lv ? book.s : 0, bits: lv ? knitted() : [] }); G.path = [G.L.sol[0]]; scarf(); hud(); notes(); board(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } // 回到开始画面
+function swap() { way = way === 'lv' ? 'run' : 'lv'; store.set('way', way); home(); say(way === 'lv' ? '一关接一关，越来越难，不限时。' : '5 分钟里能织多少织多少，织得快有加分。'); } // 换玩法；闯关进度一直存着
+
+function step(i, drag) { // 走到相邻的一格；返回是否走成
+  const p = G.path, j = p.indexOf(i);
+  if (j >= 0) { if (j === p.length - 1) return true; if (drag && j < p.length - 4) return false; p.length = j + 1; G.clean = false; tone(NOTE[Math.min(10, j % 11)] / 2, .08, .06); return true; }
+  if (!G.L.sol.includes(i) || !near(head(), G.L.w, G.L.h).includes(i)) return false;
+  const seam = G.L.walls.includes(edge(head(), i));
+  const no = G.L.nums.indexOf(i) + 1, w = wanted();
+  const why = seam ? '这里缝住了，过不去' : no && no !== w ? `下一颗是 ${w} 号扣子` : no === G.L.nums.length && p.length < total() - 1 ? '还有空格没织到，先别收尾' : '';
+  if (why) { if (blocked !== i) { blocked = bad = i; shake = 1; say(why); tone(150, .14, .08, 'square'); buzz(25); } return false; }
+  p.push(i); blocked = -1; if (!G.on) { G.on = true; say(''); } else if (no || G.k) say('');
+  tone(NOTE[(p.length - 1) % 11], .16, no ? .16 : .08); if (p.length === total()) win(); return true;
+}
+function reach(i, drag) { // 目标不相邻时，补上中间经过的格子
+  const w = G.L.w; if (i === head() || G.path.includes(i)) return step(i, drag);
+  const h = head(), dr = Math.sign((i / w | 0) - (h / w | 0)), dc = Math.sign(i % w - h % w);
+  if (dr && dc) { if (!drag || Math.abs(i - h) > w + 1) return false; for (const m of [h + dc, h + dr * w]) if (!G.path.includes(m) && G.L.sol.includes(m) && !G.L.nums.includes(m) && !G.L.walls.includes(edge(h, m)) && !G.L.walls.includes(edge(m, i))) { if (step(m, drag)) return step(i, drag); } return false; }
+  while (head() !== i && G.phase === 'play') if (!step(head() + dr * w + dc, drag) || G.path.length > total()) return false; return true;
+}
+const mark = () => { G.hist.push(G.path.slice()); if (G.hist.length > 60) G.hist.shift(); };
+const settle = () => { const h = G.hist; if (h.length && h[h.length - 1].join() === G.path.join()) h.pop(); hud(); };
+function undo() { if (G.phase !== 'play' || !G.hist.length) return; G.path = G.hist.pop(); G.clean = false; hud(); }
+function redo() { if (G.phase !== 'play' || G.path.length < 2) return; mark(); G.path = [G.L.sol[0]]; G.clean = false; hud(); }
+function hint() {
+  const lv = G.mode === 'lv'; if (G.phase !== 'play' || (lv ? book.h < 1 : G.left <= 10)) return; mark(); if (lv) book.h--; else G.left -= 10; G.on = true; G.clean = false; let k = 0; while (k < G.path.length && G.path[k] === G.L.sol[k]) k++;
+  const cut = k < G.path.length; G.path = G.L.sol.slice(0, Math.min(total(), k + 3)); say(cut ? '前面有一段走岔了，已经帮你拆回来' : '帮你织了 3 格'); if (G.path.length === total()) win(); hud();
+}
+function cheer(n) { G.score += n; G.bits.push([colour(), n]); G.phase = 'done'; G.at = performance.now(); G.art = pick(Object.keys(ART)); hop = 1; down = null; buzz([20, 40, 20]); [0, 2, 4, 7].forEach((k, i) => tone(NOTE[k + 1], .3, .12, 'triangle', i * .08)); }
+function win() {
+  if (G.mode === 'lv') return pass();
+  const g = gain(total(), G.spent, G.clean), n = g.base + g.fast + g.clean; cheer(n); say(`+${n} 厘米` + (g.fast ? `，快手多织 ${g.fast}` : '') + (g.clean ? '，一气呵成再加 5' : '')); scarf(); hud();
+}
+function pass() { // 闯过一关：存进度、上榜，稍后自动进下一关
+  cheer(total()); const k = G.k + 1, gift = k % 5 === 0; book = { ...book, k, s: G.score, p: null, h: book.h + (gift ? 1 : 0) }; saveBook(); if (!name && (k === 1 || gift)) G.ask = 1;
+  say(`第 ${k} 关织好了` + (gift ? '，送你 1 个提示' : '')); scarf(); hud(); if (name) sendLv(gift);
+}
+function askName(edit) { G.phase = 'over'; down = null; hud(); $('over').hidden = false; bigScore(book.k); $('res').textContent = edit ? '换个昵称，成绩还在。' : `过了第 ${book.k} 关！起个昵称就能上榜。`; $('nf').hidden = false; $('nick').value = name; $('copy').hidden = $('ren').hidden = true; put('again', edit ? '接着织' : '先不了，下一关'); }
+function finish() {
+  G.phase = 'over'; G.left = 0; down = null; hud(); $('over').hidden = false; bigScore(G.score); tone(392, .3, .12); tone(262, .6, .12, 'triangle', .2); say('');
+  const r = G.score ? { id: pid, n: name, s: G.score, l: G.bits.length, t: Date.now() } : null; mineRun = r; showEnd();
+}
+
+/* ---- 画面 ---- */
+const cv = $('cv'), g = cv.getContext('2d'); let W = 0, H = 0, D = 1, cell = 40, ox = 0, oy = 0, strip = 0;
+function size() {
+  const on = document.documentElement.classList.contains('playing'), flat = matchMedia('(orientation:landscape) and (max-height:500px) and (min-width:560px)').matches; if ($('banner').clientWidth) banner(); const col = $('play').clientWidth, w = flat ? Math.max(230, (innerHeight - 22) / 1.15) : Math.max(on ? 260 : 200, Math.min(520, col, (innerHeight - $('banner').clientHeight - (on && innerHeight < 720 ? 186 : 226)) / 1.15)); /* 棋盘和按钮要在一屏里 */ $('play').style.setProperty('--w', w + 'px');
+  D = Math.min(devicePixelRatio || 1, 2); W = Math.min(w, col); strip = W * .15; H = W + strip; cv.width = W * D; cv.height = H * D; cv.style.height = H + 'px';
+}
+const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) return g.roundRect(x, y, w, h, r); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }; // 旧手机没有 roundRect
+const mid = i => [ox + (i % G.L.w + .5) * cell, oy + ((i / G.L.w | 0) + .5) * cell];
+function smooth(p) { // 路线变成圆角曲线上的密集点
+  const q = p.map(mid); if (q.length < 2) return q; const out = [q[0]];
+  for (let k = 1; k < q.length - 1; k++) { const a = [(q[k - 1][0] + q[k][0]) / 2, (q[k - 1][1] + q[k][1]) / 2], b = [(q[k][0] + q[k + 1][0]) / 2, (q[k][1] + q[k + 1][1]) / 2]; for (let t = 0; t <= 1; t += .2) { const s = 1 - t; out.push([s * s * a[0] + 2 * s * t * q[k][0] + t * t * b[0], s * s * a[1] + 2 * s * t * q[k][1] + t * t * b[1]]); } }
+  out.push(q[q.length - 1]); return out;
+}
+function yarn(p, col) {
+  const q = smooth(p), line = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }; g.lineCap = g.lineJoin = 'round'; if (q.length < 2) return;
+  g.save(); g.translate(0, cell * .05); line(cell * .6, '#18225a2e'); g.restore(); line(cell * .6, mix(col, '#18225a', .32)); line(cell * .52, col);
+  let gap = 0; const s = cell * .17, r = cell * .2; g.lineCap = 'round'; // 斜着的捻纹
+  for (let k = 1; k < q.length; k++) { const [x0, y0] = q[k - 1], [x1, y1] = q[k], l = Math.hypot(x1 - x0, y1 - y0); if (!l) continue; const ux = (x1 - x0) / l, uy = (y1 - y0) / l; for (; gap < l; gap += s) { const x = x0 + ux * gap, y = y0 + uy * gap, a = ux * .75, b = uy * .75; for (const [w, c, m] of [[cell * .05, mix(col, '#18225a', .3), 0], [cell * .035, mix(col, '#ffffff', .45), s * .45]]) { g.strokeStyle = c; g.lineWidth = w; const X = x + ux * m, Y = y + uy * m; g.beginPath(); g.moveTo(X - uy * r - a * r, Y + ux * r - b * r); g.quadraticCurveTo(X, Y, X + uy * r + a * r, Y - ux * r + b * r); g.stroke(); } } gap -= l; }
+}
+function ball(x, y, r, col) {
+  g.fillStyle = '#18225a33'; g.beginPath(); g.ellipse(x + r * .1, y + r * .25, r, r * .95, 0, 0, TAU); g.fill(); g.fillStyle = mix(col, '#18225a', .3); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, r * .94, 0, TAU); g.clip(); g.fillStyle = col; g.beginPath(); g.arc(x - r * .1, y - r * .12, r * .92, 0, TAU); g.fill(); g.lineWidth = r * .1;
+  [[-.5, .9, .1], [.5, .9, .1], [0, 1.25, -.5]].forEach(([dx, rad, dy], n) => { for (let k = 0; k < 3; k++) { g.strokeStyle = mix(col, n % 2 ? '#18225a' : '#ffffff', n % 2 ? .25 : .5); g.beginPath(); g.arc(x + dx * r * 1.6, y + dy * r + (n === 2 ? r * 1.4 : 0), r * (rad + k * .24), 0, TAU); g.stroke(); } }); g.restore();
+}
+function sheep(x, base, u, wool, t, warm) { // u 是身高单位；wool 从 1（蓬松）到 0（剃光）
+  const jump = Math.abs(Math.sin(hop * Math.PI * 2)) * hop * u * .35, wob = Math.sin(shake * 18) * shake * u * .08, y = base - jump; x += wob; const walk = calm ? 0 : Math.sin(x * .16) * u * .05;
+  g.strokeStyle = INK; g.lineCap = 'round'; g.lineWidth = u * .085; [[-.3, 1], [-.14, -1], [.16, 1], [.32, -1]].forEach(([d, s]) => { g.beginPath(); g.moveTo(x + d * u, y - u * .3); g.lineTo(x + d * u + walk * s, y - u * .03); g.stroke(); });
+  const cx = x, cy = y - u * .5, k = .2 + .8 * wool; g.fillStyle = '#f7cdbd'; g.beginPath(); g.ellipse(cx, cy, u * .42, u * .23, 0, 0, TAU); g.fill();
+  const puffs = []; for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; puffs.push([Math.cos(a) * u * .4, Math.sin(a) * u * .22]); }
+  if (wool > .02) { for (const [dx, dy, c] of [[0, u * .035, '#c9d3f5'], [0, 0, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.ellipse(cx + dx, cy + dy, u * (.3 + .16 * k), u * (.12 + .18 * k), 0, 0, TAU); g.fill(); for (const [px, py] of puffs) { g.beginPath(); g.arc(cx + px * (.8 + .2 * k) + dx, cy + py * (.6 + .4 * k) + dy, u * .15 * k, 0, TAU); g.fill(); } } }
+  else { g.strokeStyle = '#d99f8d'; g.lineWidth = u * .02; for (const [a, b] of [[-.2, 0], [0, -.08], [.1, .06], [-.06, .09]]) { g.beginPath(); g.moveTo(cx + a * u, cy + b * u); g.lineTo(cx + a * u + u * .05, cy + b * u - u * .03); g.stroke(); } }
+  const hx = x + u * .52, hy = y - u * .66; if (warm) { g.strokeStyle = warm; g.lineWidth = u * .13; g.beginPath(); g.moveTo(hx - u * .2, hy + u * .16); g.quadraticCurveTo(hx - u * .04, hy + u * .3, hx + u * .1, hy + u * .19); g.stroke(); g.beginPath(); g.moveTo(hx - u * .06, hy + u * .25); g.lineTo(hx - u * .1, hy + u * .46); g.stroke(); }
+  g.fillStyle = INK; g.beginPath(); g.ellipse(hx, hy, u * .165, u * .2, -.35, 0, TAU); g.fill(); g.beginPath(); g.ellipse(hx - u * .19, hy - u * .03, u * .11, u * .05, .5, 0, TAU); g.fill(); g.fillStyle = '#fff'; for (const [dx, dy] of [[-.1, -.17], [.02, -.21], [-.02, -.12]]) { g.beginPath(); g.arc(hx + dx * u, hy + dy * u, u * .075 * (.5 + .5 * k), 0, TAU); g.fill(); }
+  const shut = !calm && t % 3400 < 130; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(hx + u * .06, hy - u * .02, u * .042, shut ? u * .008 : u * .05, 0, 0, TAU); g.fill(); if (!shut) { g.fillStyle = INK; g.beginPath(); g.arc(hx + u * .072, hy - u * .012, u * .022, 0, TAU); g.fill(); }
+}
+function moth(x, y, u, t) { const f = calm ? .8 : .7 + .3 * Math.sin(t / 160 + x); for (const s of [-1, 1]) { g.fillStyle = '#ffe3b0'; g.beginPath(); g.ellipse(x + s * u * .17 * f, y - u * .05, u * .19 * f, u * .15, s * .5, 0, TAU); g.fill(); g.fillStyle = '#e8b878'; g.beginPath(); g.ellipse(x + s * u * .13 * f, y + u * .1, u * .12 * f, u * .1, -s * .4, 0, TAU); g.fill(); g.fillStyle = '#b8743a'; g.beginPath(); g.arc(x + s * u * .19 * f, y - u * .06, u * .05, 0, TAU); g.fill(); } g.fillStyle = '#7a4a26'; g.beginPath(); g.ellipse(x, y + u * .02, u * .045, u * .17, 0, 0, TAU); g.fill(); }
+function seam(a, b) { // 缝线：两格之间不能穿过的边
+  const [x, y] = mid(a), up = b - a > 1, q = cell * .5, line = (w, c, dash) => { g.setLineDash(dash); g.lineWidth = w; g.strokeStyle = c; g.beginPath(); if (up) { g.moveTo(x - q, y + q); g.lineTo(x + q, y + q); } else { g.moveTo(x + q, y - q); g.lineTo(x + q, y + q); } g.stroke(); g.setLineDash([]); };
+  g.lineCap = 'round'; line(cell * .15, INK, []); g.lineCap = 'butt'; line(cell * .045, '#ffc021', [cell * .1, cell * .09]);
+}
+function button(x, y, r, no, state) { // 扣子：done 已连上  want 下一颗
+  g.fillStyle = '#18225a40'; g.beginPath(); g.arc(x, y + r * .16, r, 0, TAU); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.strokeStyle = state === 'want' ? '#ffc021' : '#6f7cc0'; g.lineWidth = r * (state === 'want' ? .2 : .09); g.beginPath(); g.arc(x, y, r * .8, 0, TAU); g.stroke();
+  g.fillStyle = '#fff'; g.font = `800 ${r * 1.05}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(no, x, y + r * .06);
+}
+function draw(t) {
+  const { L, path } = G, done = G.phase === 'done', pad = W * .035; g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+  cell = Math.min((W - pad * 2) / L.w, (H - strip - pad * 2) / L.h); const gw = cell * L.w, gh = cell * L.h; ox = (W - gw) / 2; oy = strip + (H - strip - gh) / 2;
+  const px = ox - pad, py = oy - pad, pw = gw + pad * 2, ph = gh + pad * 2; g.fillStyle = '#1a2a75'; rr(px, py + 5, pw, ph - 5, 16); g.fill(); g.fillStyle = PAPER; rr(px, py, pw, ph - 5, 16); g.fill();
+  const live = new Set(L.sol);
+  for (let i = 0; i < L.w * L.h; i++) { const [x, y] = mid(i), s = cell * .46; if (live.has(i)) { g.fillStyle = '#f1e6d0'; rr(x - s, y - s, s * 2, s * 2, cell * .16); g.fill(); } else { g.fillStyle = '#2443b4'; g.beginPath(); for (let a = 0; a < 40; a++) { const R = s * (.97 + .07 * Math.sin(a * 1.9 + i)); g.lineTo(x + Math.cos(a / 40 * TAU) * R, y + Math.sin(a / 40 * TAU) * R); } g.fill(); moth(x, y, cell * 1.12, t); } }
+  if (!done && shake > 0 && live.has(bad)) { const [x, y] = mid(bad), q = cell * .46; g.globalAlpha = Math.min(1, shake * 1.4); g.fillStyle = '#ff7d6b'; rr(x - q, y - q, q * 2, q * 2, cell * .16); g.fill(); g.globalAlpha = 1; }
+  const col = colour(); yarn(path, col); if (!done) for (const e of L.walls) seam(...e.split(',').map(Number));
+  if (!done && path.length < total()) ball(...mid(head()), cell * .33, col);
+  const want = wanted(), pulse = calm ? 0 : Math.sin(t / 220) * .04; L.nums.forEach((i, k) => { const [x, y] = mid(i), isHead = i === head() && !done; button(x, y, cell * ((isHead ? .24 : .32) + (k + 1 === want ? pulse : 0)), k + 1, path.includes(i) ? 'done' : k + 1 === want ? 'want' : ''); });
+  let grown = 0; if (done) { // 毛线变成织好的布，中间带花样
+    const q = calm ? 1 : Math.min(1, (t - G.at) / 620), n = 5, w = cell / n; grown = q; const cols = L.w * n, rows = L.h * n, art = ART[G.art], up = art[0].length * 2 + 2 <= cols && art.length * 2 + 2 <= rows ? 2 : 1, ax = (cols - art[0].length * up) >> 1, ay = (rows - art.length * up) >> 1, dark = mix(col, '#18225a', .35);
+    const lim = q * (cols + rows); g.save(); rr(ox, oy, gw, gh, 8); g.clip(); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (c + r <= lim) { const a = art[Math.floor((r - ay) / up)]?.[Math.floor((c - ax) / up)], rim = r === 1 || c === 1 || r === rows - 2 || c === cols - 2; g.fillStyle = dark; g.fillRect(ox + c * w, oy + r * w, w + .5, w + .5); const k = r >= ay && c >= ax && a === '#' ? PAPER : r >= ay && c >= ax && a === 'o' ? INK : rim && (r + c) % 2 ? PAPER : col; g.drawImage(sprite(k, w * D, w * D), ox + c * w, oy + r * w - w * .18, w, w * 1.4); } g.restore();
+  }
+  const u = strip * 1.08, tx = Math.max(px + u * .6, Math.min(px + pw - u * .75, mid(head())[0])); sheepX = !sheepX || calm ? tx : sheepX + (tx - sheepX) * .12; sheep(sheepX, py + 3, u, done ? 0 : 1 - (path.length - 1) / (total() - 1), t, done ? col : G.score ? G.bits[G.bits.length - 1]?.[0] : '');
+}
+let prev = 0;
+function frame(t) {
+  const real = Math.min(1.5, (t - prev) / 1000 || 0), dt = Math.min(.1, real); prev = t; /* 计时用真实时间；切到后台时自动停表 */ shake = Math.max(0, shake - dt * 2.6); hop = Math.max(0, hop - dt * 1.3);
+  if (G.phase === 'play' && G.on && G.mode !== 'lv') { const a = Math.ceil(G.left); G.left = Math.max(0, G.left - real); G.spent += real; if (Math.ceil(G.left) !== a) { hud(); if (a <= 6 && a > 1) tone(660, .07, .08); } if (!G.left) finish(); }
+  if (G.phase === 'done' && t - G.at > (calm ? 900 : 1250)) { if (G.demo) { G.demo = 0; G.k++; G.L = makeLevel(2 + G.k % 3); G.path = [G.L.sol[0]]; G.phase = 'demo'; } else if (G.ask) { G.ask = 0; askName(); } else load(G.k + 1); }
+  if (G.phase === 'demo') { if (calm) G.path = G.L.sol.slice(0, total() * .6 | 0); else if (t - demoAt > 190) { demoAt = t; G.path = G.L.sol.slice(0, G.path.length + 1); if (G.path.length === total()) { G.phase = 'done'; G.demo = 1; G.at = t; G.art = pick(Object.keys(ART)); hop = 1; } } }
+  draw(t); requestAnimationFrame(frame);
+}
+
+/* ---- 操作 ---- */
+const cellAt = (x, y) => { const c = Math.floor((x - ox) / cell), r = Math.floor((y - oy) / cell); return c < 0 || r < 0 || c >= G.L.w || r >= G.L.h ? -1 : r * G.L.w + c; };
+const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+cv.addEventListener('pointerdown', e => { if (e.button) return; if (G.phase !== 'play') return; wake(); const p = pos(e), i = cellAt(...p); if (i < 0) return; e.preventDefault(); cv.focus({ preventScroll: true }); try { cv.setPointerCapture(e.pointerId); } catch {} down = p; mark(); reach(i, false); hud(); });
+cv.addEventListener('pointermove', e => { if (!down || G.phase !== 'play') return; const p = pos(e), n = Math.max(1, Math.ceil(Math.hypot(p[0] - down[0], p[1] - down[1]) / (cell / 4))); for (let k = 1; k <= n && G.phase === 'play'; k++) { const i = cellAt(down[0] + (p[0] - down[0]) * k / n, down[1] + (p[1] - down[1]) * k / n); if (i >= 0 && i !== head()) reach(i, true); } down = p; });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (down) { down = null; blocked = -1; settle(); } });
+for (const n of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(n, e => { if (G.phase === 'play' || down) e.preventDefault(); }, { passive: false }); // 棋盘上的滑动不算“甩动页面”，否则浏览器会吞掉紧接着的一次点击
+cv.addEventListener('touchend', wake); // iPhone 只认手指抬起，才允许重新出声
+document.addEventListener('touchstart', e => { const x = e.touches[0].clientX; if (G.phase === 'play' && (x < 28 || x > innerWidth - 28) && $('play').contains(e.target) && !e.target.closest('button,input,summary')) e.preventDefault(); }, { passive: false }); // Safari 从屏幕边缘划会返回上一页，织的时候挡住
+cv.addEventListener('keydown', e => {
+  if (G.phase !== 'play') return; const w = G.L.w, h = head(), m = { ArrowUp: h >= w ? h - w : -1, ArrowDown: h + w < w * G.L.h ? h + w : -1, ArrowLeft: h % w ? h - 1 : -1, ArrowRight: h % w < w - 1 ? h + 1 : -1 }[e.key];
+  if (m !== undefined) { e.preventDefault(); wake(); if (m >= 0) { mark(); blocked = -1; step(m, true); settle(); } } else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
+});
+addEventListener('keydown', () => document.documentElement.classList.add('keys')); addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'));
+$('go').onclick = $('again').onclick = () => way === 'lv' ? climb() : begin(); $('swap').onclick = swap; $('ren2').onclick = () => { askName(true); $('stage').scrollIntoView({ block: 'center' }); $('nick').focus({ preventScroll: true }); }; $('undo').onclick = undo; $('redo').onclick = redo; $('hint').onclick = hint;
+const paintMute = () => { $('wave').style.display = muted ? 'none' : ''; $('mute').setAttribute('aria-pressed', String(muted)); }; $('mute').onclick = () => { muted = !muted; store.set('muted', muted); wake(); paintMute(); }; paintMute();
+
+/* ---- 排行榜 ---- */
+// mode: server 连上了排行榜服务，自动上榜 | off 有服务但暂时没连上，先记在本机，之后补传 | shared claude.ai 数据库 | local 只有本机，加战绩码
+let mode = 'local', base = '', owed = store.get('owed', null), db = null, canWrite = null, shared = {}, tab = 0, mineRun = null, ready = false, name = store.get('name', ''), pid = store.get('pid', ''), local = store.get('rows', {});
+if (!/^[a-z0-9]{12}$/.test(pid)) { pid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => (b % 36).toString(36)).join(''); store.set('pid', pid); }
+const online = () => mode === 'server' || mode === 'off';
+const keep = r => { local[r.id] = merge(local[r.id], r); store.set('rows', local); };
+const join = (a, b) => { if (!a || !b) return a || b; const o = { ...(a.t >= b.t ? a : b) }, s = a.s >= b.s ? a : b; o.s = s.s; o.l = s.l; const d = a.d === b.d ? { d: a.d, ds: Math.max(a.ds, b.ds) } : a.d > b.d ? a : b; o.d = d.d; o.ds = d.ds; const q = (a.q || 0) > (b.q || 0) || a.q === b.q && a.qt <= b.qt ? a : b; if (q.q) { o.q = q.q; o.qt = q.qt; } return o; };
+const good = r => r && typeof r.n === 'string' && [r.s, r.l, r.t, r.ds].every(Number.isFinite) && typeof r.d === 'string';
+function rows() {
+  const all = { ...shared }; if (mode === 'off' && good(local[pid])) { const k = Object.keys(all).find(k => all[k].me) || pid; all[k] = { ...join(all[k], local[pid]), me: true }; } if (!online()) for (const k in local) if (good(local[k])) all[k] = join(all[k], local[k]);
+  const today = dayOf(Date.now()), a = Object.entries(all).filter(([, r]) => good(r)).map(([id, r]) => ({ id, n: r.n || '无名氏', v: way === 'lv' ? (Number.isInteger(r.q) ? r.q : 0) : tab ? r.s : r.d === today ? r.ds : 0, me: id === pid || !!r.me, t: way === 'lv' ? r.qt : r.t })).filter(r => r.v > 0);
+  return a.sort((x, y) => y.v - x.v || x.t - y.t);
+}
+function board() {
+  const a = rows(), top = a[0]?.v || 1, list = $('list'); list.replaceChildren(...a.slice(0, 100).map((r, i) => {
+    const li = document.createElement('li'), mk = (t, c, x) => { const e = document.createElement(t); e.className = c; e.textContent = x; return e; }; if (r.me) li.className = 'me'; const s = mk('div', 'scarf', ''), b = document.createElement('i');
+    s.style.setProperty('--c', YARN[i % YARN.length]); b.style.width = `calc(${r.v / top * 100}% - 9px)`; s.append(b); li.append(mk('b', '', i + 1), mk('span', 'n', r.n), mk('span', 's', r.v + (way === 'lv' ? ' 关' : ' 厘米')), s); return li;
+  }));
+  $('carry').hidden = mode !== 'server'; $('mycode').hidden = !Object.values(shared).some(r => r.me); put('code', pid.match(/.{4}/g).join('-')); $('none').hidden = a.length > 0; put('bt', way === 'lv' ? '闯关榜' : '限时榜'); $('tabs').hidden = way === 'lv'; $('none').textContent = ready ? (way === 'lv' ? '还没有人过关，你来当第一个。' : tab ? '还没有人上榜，第一条围巾等你来织。' : '今天还没有人上榜，来织第一条吧。') : '正在取榜单…'; $('t0').setAttribute('aria-pressed', String(!tab)); $('t1').setAttribute('aria-pressed', String(!!tab));
+}
+function notes() {
+  $('note').textContent = mode === 'off' ? '排行榜暂时没连上，不影响玩。进度记在这台设备上，连上后自动上榜。' : mode === 'server' ? '成绩自动上榜，昵称和成绩所有玩家都能看到。' : mode === 'shared' && canWrite !== false ? '你的成绩自动上榜。朋友玩完会得到一条战绩，把它贴到下面，大家就都能看到。' : mode === 'shared' ? '这里能看到大家的排名。想上榜，玩完点“复制战绩”，发给把游戏分享给你的人。' : '这是本机的榜单。玩完点“复制战绩”发到群里，再把大家的战绩贴进来，就能排出名次。';
+  $('codes').hidden = online(); $('invite').hidden = !online() || /^(localhost|127\.|\[::1)/.test(location.hostname);
+}
+for (const k of [0, 1]) $('t' + k).onclick = () => { tab = k; board(); };
+
+async function ask(url, opt = {}, ms = 12000) { // 带超时的请求
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
+}
+async function pull(at = base) { const a = await ask(at + 'api/scores', { headers: { 'x-player': pid } }); if (!Array.isArray(a)) throw new Error('格式不对'); base = at; shared = Object.fromEntries(a.map(x => [x.id, x])); store.set('board', shared); ready = true; board(); }
+async function find() { // 找排行榜：先看网页自己的服务器，再看 server.json 写的地址
+  try { await pull(''); return 'server'; } catch {} let c; try { c = await ask('server.json?t=' + Date.now(), { cache: 'no-store' }); } catch { return mode === 'off' ? 'off' : 'local'; }
+  if (typeof c?.api !== 'string' || !/^https:\/\/[\w.-]+\/$/.test(c.api)) return 'off'; try { await pull(c.api); return 'server'; } catch { return 'off'; }
+}
+async function sync() { // 刚连上：认回自己，补传断网时的成绩
+  const me = Object.values(shared).find(r => r.me); if (me && !name) { name = me.n; store.set('name', name); }
+  if (me && me.q > book.k && G.phase === 'demo') { climbTo(me.q); if (way === 'lv') { G.score = book.s; G.bits = knitted(); scarf(); } }
+  if (name && owed && (!me || owed.s > me.s) && await push({ ...owed, id: pid, n: name })) { owed = null; store.set('owed', null); } else if (me && owed && owed.s <= me.s) { owed = null; store.set('owed', null); }
+  if (name && book.k > (me?.q || 0)) await sendLv(true); hud();
+}
+let fails = 0, beat = 0;
+async function tick() { if (document.hidden) return; beat++; if (mode === 'server') try { await pull(); fails = 0; } catch { if (++fails > 1) { mode = 'off'; notes(); board(); hud(); } } else if (mode === 'off' && beat % 3 === 0 && await find() === 'server') { mode = 'server'; fails = 0; notes(); await sync(); board(); hud(); } }
+async function push(r) { // 把一局成绩送上共享榜；返回是否成功
+  if (mode === 'server') try { await ask(base + 'api/scores', { method: 'POST', headers: { 'content-type': 'application/json', 'x-player': pid }, body: JSON.stringify(r) }); await pull().catch(() => {}); return true; } catch { return false; }
+  if (mode !== 'shared' || canWrite === false) return false;
+  try { const ref = db.doc('scores/' + r.id), s = await ref.get(), old = s.exists && good(s.data()) ? s.data() : null; let v = merge(old, r); if (r.id === pid && good(local[pid])) v = join(v, local[pid]); await ref.set(v); shared[r.id] = v; canWrite = true; return true; } catch (e) { if (e?.code === 'invalid_argument' && canWrite === null) { canWrite = false; notes(); } return false; }
+}
+async function sendLv(quiet) { // 把闯到第几关送上榜
+  if (!name || !book.k) return; const r = { id: pid, n: name, q: book.k, t: Date.now() }; keep(r); board(); const ok = await push(r); board(); const i = rows().findIndex(x => x.me);
+  if (!quiet && way === 'lv' && i >= 0 && book.k === r.q && (G.phase === 'done' || G.phase === 'play' && G.path.length < 2)) say(`第 ${r.q} 关织好了，你排第 ${i + 1}` + (ok || !online() ? '' : '（先记着，连上再传）'));
+}
+let sent = false;
+async function showEnd(edit) {
+  put('again', '再织一条'); const r = mineRun; $('nf').hidden = !r || (!!name && !edit); $('nick').value = name; $('ren').hidden = !r || !name || !!edit; $('copy').hidden = true;
+  if (!r) { $('res').textContent = '这局没织成一整块。拖错了可以往回拖，卡住就点提示。'; return; }
+  $('res').textContent = `${r.l} 块接成一条 ${r.s} 厘米的围巾。` + (name && !edit ? '' : '起个昵称就能上榜。'); if (!name || edit) return;
+  r.n = name; keep(r); board(); sent = await push(r); if (!sent && online() && r.s > (owed?.s || 0)) { owed = r; store.set('owed', r); } if (mineRun !== r) return; board();
+  const i = rows().findIndex(x => x.me); $('res').textContent = `${r.l} 块，${r.s} 厘米。` + (i >= 0 ? `你在${tab ? '总榜' : '今天'}排第 ${i + 1}。` : '') + (sent ? '' : online() ? '排行榜没连上，成绩先记着，连上后自动上榜。' : '把战绩发给朋友，就能一起排名。'); $('copy').hidden = online();
+}
+$('nf').onsubmit = e => { e.preventDefault(); const n = $('nick').value.replace(/\s+/g, ' ').trim().slice(0, 10); if (!n) return $('nick').focus(); name = n; store.set('name', n); if (way === 'lv') { climb(); sendLv(); } else showEnd(); };
+$('ren').onclick = () => { showEnd(true); $('nick').focus(); };
+const oldCopy = text => { const t = document.createElement('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); t.focus(); t.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); return ok; };
+async function clip(text, btn) { const old = btn.textContent; let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = oldCopy(text); } if (ok) btn.textContent = '已复制'; else if (btn.id === 'copycode') btn.textContent = '长按左边复制'; else { $('codes').hidden = false; $('paste').value = text; $('paste').focus(); $('paste').select(); btn.textContent = '请手动复制'; } setTimeout(() => btn.textContent = old, 1800); }
+$('copy').onclick = e => mineRun && clip(`《一根毛线》${mineRun.n}织了 ${mineRun.s} 厘米的围巾（${mineRun.l} 块）\n战绩码 ${pack(mineRun)}`, e.currentTarget);
+$('share2').onclick = e => clip(`《一根毛线》${name}闯过了第 ${book.k} 关\n战绩码 ${pack({ id: pid, n: name, q: book.k, t: Date.now() })}`, e.currentTarget);
+$('copycode').onclick = e => clip($('code').textContent, e.currentTarget);
+$('cf').onsubmit = async e => { // 用续玩码接上服务器里的进度；手上的进度更远就留着更远的
+  e.preventDefault(); const c = $('codein').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length !== 12) return put('cmsg', '续玩码是 12 位字母和数字，再核对一下。'); if (c === pid) return put('cmsg', '这就是你现在用的续玩码。');
+  let me; try { me = (await ask(base + 'api/scores', { headers: { 'x-player': c } })).find(r => r.me); } catch { return put('cmsg', '网络没连上，等一下再试。'); } if (!me) return put('cmsg', '没找到这个续玩码，再核对一下。');
+  pid = c; name = me.n; store.set('pid', pid); store.set('name', name); local = {}; store.set('rows', local); const k = me.q || 0; if (k > book.k) climbTo(k);
+  $('codein').value = ''; $('codein').blur(); $('carry').open = false; put('cmsg', ''); way = 'lv'; store.set('way', way); home(); say(`${name}，接上了，从第 ${book.k + 1} 关继续。`); await pull().catch(() => {}); if (book.k > k) sendLv(true);
+};
+$('invite').onclick = e => clip(`来玩《一根毛线》，看谁闯得远：${location.origin + location.pathname}`, e.currentTarget);
+$('take').onclick = async () => {
+  const a = unpack($('paste').value), b = $('take'); if (!a.length) { $('note').textContent = '没找到完整的战绩码，请把整条消息一起复制过来。'; return; }
+  b.disabled = true; let up = 0; for (const r of a) { keep(r); if (await push(r)) up++; } b.disabled = false; $('paste').value = ''; tab = a.some(r => dayOf(r.t) !== dayOf(Date.now())) ? 1 : tab; board(); $('note').textContent = `收进 ${a.length} 条战绩` + (up ? '，所有人都能看到了。' : '，只显示在你这台设备上。');
+};
+async function connect() {
+  notes(); board();
+  if (window.claude?.use) {
+    const slow = setTimeout(() => { ready = true; board(); }, 10000); let user; [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db) { clearTimeout(slow); ready = true; notes(); return board(); }
+    mode = 'shared'; canWrite = await user?.isOwner() ? true : await user?.can('data.write') ?? null; notes();
+    db.collection('scores').limit(1000).onSnapshot(s => { clearTimeout(slow); shared = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); ready = true; board(); }, () => { clearTimeout(slow); ready = true; board(); }); return;
+  }
+  if (location.protocol.startsWith('http')) { mode = await find(); if (mode === 'server') await sync(); else if (mode === 'off') { const old = store.get('board', {}); shared = old && typeof old === 'object' ? old : {}; } if (mode !== 'local') setInterval(tick, 15000); }
+  if (/\.trycloudflare\.com$/.test(location.hostname)) { $('move').href = $('move').dataset.to = document.querySelector('link[rel=canonical]').href; $('move').onclick = () => { $('move').href = $('move').dataset.to + `#c-${pid}-${book.k}`; }; $('move').hidden = false; }
+  ready = true; notes(); board(); hud();
+}
+
+/* ---- 启动 ---- */
+{ // 从旧链接搬过来：#c-续玩码-关数，用完立刻从地址栏抹掉，免得连码一起转发出去
+  const m = location.hash.match(/^#c-([a-z0-9]{12})-(\d{1,3})$/); if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (!name && !book.k) { pid = m[1]; store.set('pid', pid); if (+m[2]) climbTo(+m[2]); } }
+}
+function start(d) {
+  if (d?.G?.L) { G = { mode: 'run', ...d.G }; way = G.mode; G.at = performance.now(); mineRun = d.run; if (G.phase === 'over' && way === 'lv') askName(!!name); else if (G.phase === 'over') { $('over').hidden = false; bigScore(G.score); showEnd(); } }
+  else if (way === 'lv') { G.score = book.s; G.bits = knitted(); }
+  dress(); size(); scarf(); hud(); requestAnimationFrame(frame); connect(); let w = innerWidth, h = innerHeight; addEventListener('resize', () => { if (innerWidth === w && document.activeElement?.matches?.('input,textarea')) return; if (innerWidth !== w || Math.abs(innerHeight - h) > 120) { w = innerWidth; h = innerHeight; size(); } });
+}
+window.claude?.hot?.snapshot?.(() => ({ G, run: mineRun }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
