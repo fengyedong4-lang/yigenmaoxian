@@ -607,7 +607,7 @@ const paintMute = () => { $('wave').style.display = muted ? 'none' : ''; $('mute
 
 /* ---- 排行榜 ---- */
 // mode: server 连上了排行榜服务，自动上榜 | off 有服务但暂时没连上，先记在本机，之后补传 | shared claude.ai 数据库 | local 只有本机，加战绩码
-let mode = 'local', base = '', owed = store.get('owed', null), db = null, canWrite = null, shared = {}, tab = 0, mineRun = null, ready = false, name = store.get('name', ''), pid = store.get('pid', ''), local = store.get('rows', {});
+let mode = 'local', base = '', owed = store.get('owed', null), db = null, canWrite = null, shared = {}, tab = 0, mineRun = null, ready = false, live = false, snap = 0, name = store.get('name', ''), pid = store.get('pid', ''), local = store.get('rows', {});
 if (!/^[a-z0-9]{12}$/.test(pid)) { pid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => (b % 36).toString(36)).join(''); store.set('pid', pid); }
 const online = () => mode === 'server' || mode === 'off';
 const keep = r => { local[r.id] = merge(local[r.id], r); store.set('rows', local); };
@@ -625,8 +625,13 @@ function board() {
   }));
   $('carry').hidden = mode !== 'server'; $('mycode').hidden = !Object.values(shared).some(r => r.me); put('code', pid.match(/.{4}/g).join('-')); $('none').hidden = a.length > 0; put('bt', way === 'lv' ? '闯关榜' : '限时榜'); $('tabs').hidden = way === 'lv'; $('none').textContent = ready ? (way === 'lv' ? '还没有人过关，你来当第一个。' : tab ? '还没有人上榜，第一条围巾等你来织。' : '今天还没有人上榜，来织第一条吧。') : '正在取榜单…'; $('t0').setAttribute('aria-pressed', String(!tab)); $('t1').setAttribute('aria-pressed', String(!!tab));
 }
+function offNote() {
+  const d = new Date(snap), at = snap ? `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+  if (!ready) return at ? `正在连实时排行榜，先看 ${at} 存下的战绩。` : '正在连排行榜，可以先开始玩。';
+  return '实时排行榜暂时没连上，不影响玩。' + (at ? `上面是 ${at} 存下的战绩，` : '进度记在这台设备上，') + '连上后你的成绩自动上榜。';
+}
 function notes() {
-  $('note').textContent = mode === 'off' ? '排行榜暂时没连上，不影响玩。进度记在这台设备上，连上后自动上榜。' : mode === 'server' ? '成绩自动上榜，昵称和成绩所有玩家都能看到。' : mode === 'shared' && canWrite !== false ? '你的成绩自动上榜。朋友玩完会得到一条战绩，把它贴到下面，大家就都能看到。' : mode === 'shared' ? '这里能看到大家的排名。想上榜，玩完点“复制战绩”，发给把游戏分享给你的人。' : '这是本机的榜单。玩完点“复制战绩”发到群里，再把大家的战绩贴进来，就能排出名次。';
+  $('note').textContent = mode === 'off' ? offNote() : mode === 'server' ? '成绩自动上榜，昵称和成绩所有玩家都能看到。' : mode === 'shared' && canWrite !== false ? '你的成绩自动上榜。朋友玩完会得到一条战绩，把它贴到下面，大家就都能看到。' : mode === 'shared' ? '这里能看到大家的排名。想上榜，玩完点“复制战绩”，发给把游戏分享给你的人。' : '这是本机的榜单。玩完点“复制战绩”发到群里，再把大家的战绩贴进来，就能排出名次。';
   $('codes').hidden = online(); $('invite').hidden = !online() || /^(localhost|127\.|\[::1)/.test(location.hostname);
 }
 for (const k of [0, 1]) $('t' + k).onclick = () => { tab = k; board(); };
@@ -634,9 +639,15 @@ for (const k of [0, 1]) $('t' + k).onclick = () => { tab = k; board(); };
 async function ask(url, opt = {}, ms = 12000) { // 带超时的请求
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
 }
-async function pull(at = base) { const a = await ask(at + 'api/scores', { headers: { 'x-player': pid } }); if (!Array.isArray(a)) throw new Error('格式不对'); base = at; shared = Object.fromEntries(a.map(x => [x.id, x])); store.set('board', shared); ready = true; board(); }
+async function pull(at = base) { const a = await ask(at + 'api/scores', { headers: { 'x-player': pid } }); if (!Array.isArray(a)) throw new Error('格式不对'); base = at; shared = Object.fromEntries(a.map(x => [x.id, x])); live = ready = true; snap = Date.now(); store.set('board', shared); store.set('boardAt', snap); board(); }
+async function stored() { // 网页旁边存的一份战绩 board.json：先垫上，连上后换成实时的
+  let c; try { c = await ask('board.json?t=' + Date.now(), { cache: 'no-store' }); } catch { return; }
+  if (!Array.isArray(c?.rows) || !Number.isFinite(c.t)) return; let mine = ''; try { mine = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pid)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12); } catch {}
+  if (live || c.t < snap) return; shared = Object.fromEntries(c.rows.filter(r => good(r) && typeof r.id === 'string').map(r => [r.id, { ...r, me: r.id === mine }])); snap = c.t; notes(); board();
+}
 async function find() { // 找排行榜：先看网页自己的服务器，再看 server.json 写的地址
-  try { await pull(''); return 'server'; } catch {} let c; try { c = await ask('server.json?t=' + Date.now(), { cache: 'no-store' }); } catch { return mode === 'off' ? 'off' : 'local'; }
+  const conf = ask('server.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null); try { await pull(''); return 'server'; } catch {}
+  const c = await conf; if (!c) return ready || snap || location.href.startsWith(document.querySelector('link[rel=canonical]').href) ? 'off' : 'local';
   if (typeof c?.api !== 'string' || !/^https:\/\/[\w.-]+\/$/.test(c.api)) return 'off'; try { await pull(c.api); return 'server'; } catch { return 'off'; }
 }
 async function sync() { // 刚连上：认回自己，补传断网时的成绩
@@ -683,6 +694,7 @@ $('take').onclick = async () => {
   b.disabled = true; let up = 0; for (const r of a) { keep(r); if (await push(r)) up++; } b.disabled = false; $('paste').value = ''; tab = a.some(r => dayOf(r.t) !== dayOf(Date.now())) ? 1 : tab; board(); $('note').textContent = `收进 ${a.length} 条战绩` + (up ? '，所有人都能看到了。' : '，只显示在你这台设备上。');
 };
 async function connect() {
+  const http = !window.claude?.use && location.protocol.startsWith('http'); if (http) { mode = 'off'; const old = store.get('board', null); if (old && typeof old === 'object') { shared = old; snap = store.get('boardAt', 0); } }
   notes(); board();
   if (window.claude?.use) {
     const slow = setTimeout(() => { ready = true; board(); }, 10000); let user; [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -690,7 +702,7 @@ async function connect() {
     mode = 'shared'; canWrite = await user?.isOwner() ? true : await user?.can('data.write') ?? null; notes();
     db.collection('scores').limit(1000).onSnapshot(s => { clearTimeout(slow); shared = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); ready = true; board(); }, () => { clearTimeout(slow); ready = true; board(); }); return;
   }
-  if (location.protocol.startsWith('http')) { mode = await find(); if (mode === 'server') await sync(); else if (mode === 'off') { const old = store.get('board', {}); shared = old && typeof old === 'object' ? old : {}; } if (mode !== 'local') setInterval(tick, 15000); }
+  if (http) { stored(); mode = await find(); if (mode === 'server') await sync(); if (mode !== 'local') setInterval(tick, 15000); }
   if (/\.trycloudflare\.com$/.test(location.hostname)) { $('move').href = $('move').dataset.to = document.querySelector('link[rel=canonical]').href; $('move').onclick = () => { $('move').href = $('move').dataset.to + `#c-${pid}-${book.k}`; }; $('move').hidden = false; }
   ready = true; notes(); board(); hud();
 }
